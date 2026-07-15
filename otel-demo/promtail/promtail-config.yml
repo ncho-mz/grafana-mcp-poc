@@ -1,3 +1,11 @@
+# Supplemental log shipper for the app server. The demo's own otel-collector
+# already has a `logs` pipeline (OTLP receiver -> loki exporter, see
+# ../otelcol-config-extras.yml), but not every demo service necessarily
+# emits logs via OTLP. Promtail scrapes every container's stdout/stderr
+# directly as a safety net so no logs are missed regardless of per-service
+# OTel log coverage.
+#
+# Replace <OBSERVABILITY_SERVER_PRIVATE_IP> before deploying.
 server:
   http_listen_port: 9080
   grpc_listen_port: 0
@@ -6,10 +14,6 @@ positions:
   filename: /tmp/positions.yaml
 
 clients:
-  # Replace <OBSERVABILITY_SERVER_PRIVATE_IP> with the observability server's
-  # VPC private IP once known. Requires the observability server's security
-  # group to allow inbound 3100/tcp from the app server's security group /
-  # private IP.
   - url: http://<OBSERVABILITY_SERVER_PRIVATE_IP>:3100/loki/api/v1/push
 
 scrape_configs:

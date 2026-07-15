@@ -1,0 +1,38 @@
+# Overlay for the OpenTelemetry Demo's otel-collector (src/otel-collector/otelcol-config-extras.yml).
+# This is the officially documented customization point for pointing the
+# demo at your own backend instead of its bundled Jaeger/Prometheus/Grafana/
+# OpenSearch (see https://opentelemetry.io/docs/demo/docker-deployment/#bring-your-own-backend).
+#
+# The collector is otelcol-contrib (COLLECTOR_CONTRIB_IMAGE in .env), so
+# `loki` and `prometheusremotewrite` exporters are already built in — no
+# custom collector build needed.
+#
+# Replace <OBSERVABILITY_SERVER_PRIVATE_IP> below before deploying.
+
+exporters:
+  otlp/tempo:
+    endpoint: <OBSERVABILITY_SERVER_PRIVATE_IP>:4317
+    tls:
+      insecure: true
+
+  loki:
+    endpoint: http://<OBSERVABILITY_SERVER_PRIVATE_IP>:3100/loki/api/v1/push
+
+  prometheusremotewrite:
+    endpoint: http://<OBSERVABILITY_SERVER_PRIVATE_IP>:9090/api/v1/write
+
+service:
+  pipelines:
+    # NOTE: arrays are replaced, not merged, when layering collector config
+    # files — each list below must include the base config's original
+    # exporters (`debug`, and `span_metrics` for traces) plus ours.
+    traces:
+      exporters: [debug, span_metrics, otlp/tempo]
+    metrics:
+      # Also carries the collector's own host_metrics/docker_stats/redis/
+      # postgresql/nginx receivers (already wired up in the base config) —
+      # so the app server's host + container metrics arrive here too, no
+      # separate node-exporter needed.
+      exporters: [debug, prometheusremotewrite]
+    logs:
+      exporters: [debug, loki]

@@ -1,0 +1,14 @@
+# Standalone compose file for the supplemental Promtail described in
+# promtail/promtail-config.yml. Deliberately kept separate from the
+# opentelemetry-demo repo's own compose files (which we don't modify) — run
+# alongside it as its own compose project.
+services:
+  promtail:
+    image: grafana/promtail:3.3.2
+    container_name: promtail
+    restart: unless-stopped
+    volumes:
+      - ./promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: -config.file=/etc/promtail/config.yml

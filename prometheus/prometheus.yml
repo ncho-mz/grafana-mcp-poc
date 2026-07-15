@@ -13,22 +13,7 @@ scrape_configs:
         labels:
           host: observability-server
 
-  # App server's node-exporter, scraped remotely over the network.
-  # Replace <APP_SERVER_PRIVATE_IP> with the app server's VPC private IP
-  # (not the public IP) once it's known. Requires the app server's security
-  # group to allow inbound 9100/tcp from the observability server's
-  # security group / private IP.
-  - job_name: node-exporter-app-server
-    static_configs:
-      - targets: ["<APP_SERVER_PRIVATE_IP>:9100"]
-        labels:
-          host: app-server
-
-  # Beyla's RED metrics (request rate/errors/duration per storedog service),
-  # scraped remotely the same way. Requires the app server's security group
-  # to allow inbound 9099/tcp from the observability server.
-  - job_name: beyla-app-server
-    static_configs:
-      - targets: ["<APP_SERVER_PRIVATE_IP>:9099"]
-        labels:
-          host: app-server
+# App server metrics no longer need a scrape job here — the OpenTelemetry
+# Demo's otel-collector on the app server PUSHES its metrics (including its
+# own host_metrics/docker_stats receivers) to this Prometheus via
+# --web.enable-remote-write-receiver (see ../otel-demo/otelcol-config-extras.yml).

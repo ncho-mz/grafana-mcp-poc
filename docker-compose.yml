@@ -23,6 +23,8 @@ services:
     image: prom/prometheus:v2.55.1
     container_name: prometheus
     restart: unless-stopped
+    ports:
+      - "9090:9090" # remote-write receiver — the app server's otel-collector pushes metrics here
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -30,12 +32,14 @@ services:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
       - "--storage.tsdb.retention.time=15d"
-      - "--web.enable-remote-write-receiver" # lets Tempo's metrics-generator push span/service-graph metrics here
+      - "--web.enable-remote-write-receiver" # lets Tempo's metrics-generator AND the app server's otel-collector push metrics here
       - "--enable-feature=exemplar-storage" # exemplars link Prometheus metrics back to Tempo traces
     networks:
       - observability
-    # Intentionally not published to the host — only reachable inside the
-    # Docker network (by Grafana / node-exporter scraping).
+    # Published to the host so the app server's otel-collector can push
+    # metrics via remote-write over the network. Restrict via the
+    # observability server's security group to only the app server's
+    # private IP / security group — never 0.0.0.0/0.
 
   loki:
     image: grafana/loki:3.3.2
@@ -68,8 +72,8 @@ services:
       - loki
     # This instance only ships logs for containers running on THIS host
     # (i.e. Grafana/Prometheus/Loki's own logs). The app server runs its own
-    # separate Promtail (see ../storedog/docker-compose.yml) that pushes to
-    # this Loki remotely.
+    # separate Promtail (see ../otel-demo/promtail-compose.yml) that pushes
+    # to this Loki remotely.
 
   node-exporter:
     image: prom/node-exporter:v1.8.2
@@ -94,15 +98,15 @@ services:
     container_name: tempo
     restart: unless-stopped
     ports:
-      - "4317:4317" # OTLP gRPC — Beyla on the app server pushes traces here
+      - "4317:4317" # OTLP gRPC — the app server's otel-collector pushes traces here
     volumes:
       - ./tempo/tempo.yml:/etc/tempo.yml:ro
       - tempo-data:/var/tempo
     command: -config.file=/etc/tempo.yml
     networks:
       - observability
-    # 4317 is published to the host so the app server's Beyla can push
-    # traces over the network. Restrict via the observability server's
+    # 4317 is published to the host so the app server's otel-collector can
+    # push traces over the network. Restrict via the observability server's
     # security group to only the app server's private IP / security group.
     # The query API (3200) stays internal — only Grafana needs it, over the
     # Docker network.
