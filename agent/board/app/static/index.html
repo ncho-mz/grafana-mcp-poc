@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Situation Board</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Agent Situation Board</h1>
+      <p class="sub">Grafana Alerting monitors · click Investigate</p>
+    </div>
+    <nav>
+      <button type="button" class="tab active" data-view="board">Alerts</button>
+      <button type="button" class="tab" data-view="monitors">Monitors</button>
+      <button type="button" class="tab" data-view="settings">Settings</button>
+      <button type="button" id="btn-refresh" class="ghost">Refresh</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="view-board" class="view active">
+      <div class="panel-head">
+        <h2>Firing alerts</h2>
+        <span id="alert-error" class="err"></span>
+      </div>
+      <div id="alert-list" class="cards"></div>
+      <div class="panel-head" style="margin-top:1.5rem">
+        <h2>Recent investigations</h2>
+      </div>
+      <div id="inv-list" class="cards"></div>
+    </section>
+
+    <section id="view-monitors" class="view">
+      <div class="panel-head">
+        <h2>Monitors</h2>
+        <button type="button" id="btn-sync" class="primary">Sync → Grafana Alert rules</button>
+      </div>
+      <p class="hint">임계값·on/off 저장 시 Grafana Alerting에 반영됩니다. Alerting → Alert rules에서 확인하세요.</p>
+      <div id="sync-status" class="hint"></div>
+      <div id="monitor-list" class="table-wrap"></div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <h2>Settings</h2>
+      <form id="settings-form" class="form-grid">
+        <fieldset>
+          <legend>LLM</legend>
+          <label>Provider
+            <select name="llm_provider">
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="openai_compatible">OpenAI-compatible</option>
+            </select>
+          </label>
+          <label>Model
+            <input name="llm_model" placeholder="gpt-4o-mini / claude-sonnet-4-..." />
+          </label>
+          <label>Base URL (compatible only)
+            <input name="llm_base_url" placeholder="https://api.openai.com/v1" />
+          </label>
+          <label>API Key
+            <input name="llm_api_key" type="password" placeholder="leave blank to keep existing" autocomplete="off" />
+            <span id="llm-key-mask" class="mask"></span>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Grafana (optional override)</legend>
+          <label>URL
+            <input name="grafana_url" placeholder="http://grafana:3000 or public URL" />
+          </label>
+          <label>Service Account Token
+            <input name="grafana_token" type="password" placeholder="leave blank → admin/admin or GRAFANA_TOKEN env" autocomplete="off" />
+            <span id="gf-token-mask" class="mask"></span>
+          </label>
+        </fieldset>
+        <fieldset class="wide">
+          <legend>Agent Context</legend>
+          <label>Infrastructure
+            <textarea name="infrastructure" rows="4" maxlength="4096" placeholder="Grafana IP, app IP, SG ports..."></textarea>
+          </label>
+          <label>Service map
+            <textarea name="service_map" rows="3" maxlength="4096" placeholder="frontend-proxy → frontend → checkout → payment"></textarea>
+          </label>
+          <label>Runbook notes
+            <textarea name="runbook_notes" rows="4" maxlength="4096" placeholder="checkout 504 = Envoy 15s timeout..."></textarea>
+          </label>
+          <label>Investigation hints
+            <textarea name="investigation_hints" rows="3" maxlength="4096" placeholder="PromQL/LogQL tips, dashboard UIDs"></textarea>
+          </label>
+        </fieldset>
+        <div class="actions">
+          <button type="submit" class="primary">Save settings</button>
+          <span id="settings-status"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="investigate-modal">
+    <form method="dialog" id="investigate-form">
+      <h3>Investigate</h3>
+      <p id="modal-alert-summary" class="hint"></p>
+      <label>Optional note (this run only)
+        <textarea id="optional-note" rows="2" placeholder="e.g. flagd enabled, IP just changed"></textarea>
+      </label>
+      <div class="actions">
+        <button type="submit" class="primary" value="ok">Start</button>
+        <button type="submit" class="ghost" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="report-modal">
+    <div class="report-head">
+      <h3>Investigation report</h3>
+      <button type="button" id="close-report" class="ghost">Close</button>
+    </div>
+    <pre id="report-body" class="report"></pre>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

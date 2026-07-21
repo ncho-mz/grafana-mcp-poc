@@ -29,7 +29,10 @@ sudo usermod -aG docker "$USER"
 
 echo "==> Starting the stack defined in $(dirname "$0")/docker-compose.yml"
 cd "$(dirname "$0")"
-sudo docker compose up -d
+sudo docker compose up -d --build
 
 echo "==> Done. Containers:"
 sudo docker compose ps
+echo ""
+echo "Grafana:      http://<PUBLIC_IP>:3000  (admin/admin)"
+echo "Agent board:  http://<PUBLIC_IP>:8090  (see agent/README.md)"

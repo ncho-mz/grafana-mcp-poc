@@ -3,9 +3,8 @@
 # demo at your own backend instead of its bundled Jaeger/Prometheus/Grafana/
 # OpenSearch (see https://opentelemetry.io/docs/demo/docker-deployment/#bring-your-own-backend).
 #
-# The collector is otelcol-contrib (COLLECTOR_CONTRIB_IMAGE in .env), so
-# `loki` and `prometheusremotewrite` exporters are already built in — no
-# custom collector build needed.
+# Loki 3.x accepts OTLP natively — the dedicated `loki` exporter was removed
+# from recent otelcol-contrib builds, so logs use otlphttp → /otlp.
 #
 # Replace <OBSERVABILITY_SERVER_PRIVATE_IP> below before deploying.
 
@@ -15,11 +14,15 @@ exporters:
     tls:
       insecure: true
 
-  loki:
-    endpoint: http://<OBSERVABILITY_SERVER_PRIVATE_IP>:3100/loki/api/v1/push
+  otlphttp/loki:
+    endpoint: http://<OBSERVABILITY_SERVER_PRIVATE_IP>:3100/otlp
+    tls:
+      insecure: true
 
   prometheusremotewrite:
     endpoint: http://<OBSERVABILITY_SERVER_PRIVATE_IP>:9090/api/v1/write
+    tls:
+      insecure: true
 
 service:
   pipelines:
@@ -35,4 +38,4 @@ service:
       # separate node-exporter needed.
       exporters: [debug, prometheusremotewrite]
     logs:
-      exporters: [debug, loki]
+      exporters: [debug, otlphttp/loki]

@@ -111,6 +111,34 @@ services:
     # The query API (3200) stays internal — only Grafana needs it, over the
     # Docker network.
 
+  agent-board:
+    build: ./agent/board
+    container_name: agent-board
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      - DATA_DIR=/data
+      - GRAFANA_URL=http://grafana:3000
+      - GRAFANA_USER=admin
+      - GRAFANA_PASSWORD=admin
+      # Optional: set GRAFANA_TOKEN to a Service Account token (preferred over admin)
+      # - GRAFANA_TOKEN=
+      - PROMETHEUS_URL=http://prometheus:9090
+      - LOKI_URL=http://loki:3100
+      - TEMPO_URL=http://tempo:3200
+      - PROMETHEUS_DS_UID=prometheus-poc
+      # Set to public Grafana URL for deep links in reports, e.g. http://x.x.x.x:3000
+      - GRAFANA_PUBLIC_URL=
+    volumes:
+      - agent-board-data:/data
+    depends_on:
+      - grafana
+      - prometheus
+      - loki
+    networks:
+      - observability
+
 networks:
   observability:
     driver: bridge
@@ -120,3 +148,4 @@ volumes:
   prometheus-data:
   loki-data:
   tempo-data:
+  agent-board-data:
